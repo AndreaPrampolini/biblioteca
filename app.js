@@ -264,7 +264,7 @@ function renderRooms() {
   const cmp = (a, b) => String(a).localeCompare(String(b), 'it', { numeric: true });
   const asList = shelfMode === 'elenco';
   const shelf = (p, l) => asList
-    ? `<div class="shelflist"><div class="lbl2">Ripiano ${esc(p)} · ${l.length}</div>${l.map(b => `<div class="li" data-id="${esc(b.id)}" tabindex="0"><i style="background:${colorOf(b)}"></i><b>${esc(b.titolo)}</b><span>${esc(b.autori || '')}</span></div>`).join('')}</div>`
+    ? `<div class="shelflist"><div class="lbl2">Ripiano ${esc(p)} · ${l.length}</div>${l.map(b => `<div class="li" data-id="${esc(b.id)}" tabindex="0">${cover(b)}<b>${esc(b.titolo)}</b><span>${esc(b.autori || '')}</span></div>`).join('')}</div>`
     : `<div class="shelfwrap"><div class="shelf2">${l.map(bigSpine).join('')}</div><div class="lbl2">Ripiano ${esc(p)} · ${l.length}</div></div>`;
   $('rooms').innerHTML = [...R.keys()].sort(cmp).map(r => {
     const M = R.get(r); let n = 0; M.forEach(P => P.forEach(l => n += l.length));
@@ -539,7 +539,8 @@ $('fillAll').addEventListener('click', () => { const L = live().filter(b => b.is
 /* copertina che non si carica: si torna al dorso colorato */
 document.addEventListener('error', e => {
   const im = e.target; if (!(im instanceof HTMLImageElement) || !im.classList.contains('cov')) return;
-  const d = document.createElement('div'); d.className = 'cov'; d.style.background = PAL[hash(im.closest('[data-id]')?.dataset.id || 'x') % PAL.length]; im.replaceWith(d);
+  const id = im.closest('[data-id]')?.dataset.id; const b = all.find(x => x.id === id) || {};
+  const d = document.createElement('div'); d.className = 'cov'; d.style.background = colorOf(b); d.textContent = (b.titolo || '').slice(0, 14); im.replaceWith(d);
 }, true);
 
 /* ================= avvio ================= */
