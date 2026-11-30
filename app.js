@@ -112,10 +112,10 @@ const GEN = [[/mystery|detective/i, 'Giallo'], [/thriller|suspense/i, 'Thriller'
 const CATMAP = [[/juvenile|young adult/i, 'Ragazzi'], [/comics|graphic/i, 'Fumetti e graphic novel'], [/poetry|drama/i, 'Poesia e teatro'], [/cooking/i, 'Cucina'], [/travel/i, 'Viaggi'], [/art|photography|design/i, 'Arte e fotografia'], [/religion|spiritual/i, 'Religione e spiritualità'], [/reference|dictionar/i, 'Consultazione'], [/computers|technology|engineering|crafts|house|gardening/i, 'Manuali e tecnica'], [/fiction|romanzo|narrativa/i, 'Narrativa']];
 function mapCat(c) { if (!c) return ''; for (const [r, v] of CATMAP) if (r.test(c)) return v; return 'Saggistica'; }
 function mapGen(c) { if (!c) return ''; for (const [r, v] of GEN) if (r.test(c)) return v; return c.split('/')[0].trim(); }
-async function getJson(u) { const r = await fetch(u); if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e; } return r.json(); }
+async function getJson(u) { const r = await fetch(u); if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; try { e.detail = (await r.json()).error.message || ''; } catch {} throw e; } return r.json(); }
 /* Restituisce {d: dati | null, err: null | 'quota' | 'chiave' | 'rete'} */
 async function lookup(isbn) {
-  const out = {}; let err = null;
+  const out = {}; let err = null, detail = '';
   try {
     const key = cfg.gkey ? '&key=' + encodeURIComponent(cfg.gkey) : '';
     const j = await getJson('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + '&maxResults=5' + key);
@@ -128,7 +128,7 @@ async function lookup(isbn) {
       const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
       if (img) out.copertina = img.replace(/^http:/, 'https:').replace('&edge=curl', '');
     }
-  } catch (e) { err = e.status === 429 ? 'quota' : (e.status === 400 || e.status === 403) ? (cfg.gkey ? 'chiave' : 'quota') : e.status ? 'http' : 'rete'; }
+  } catch (e) { detail = e.detail || ''; err = e.status === 429 ? 'quota' : (e.status === 400 || e.status === 403) ? (cfg.gkey ? 'chiave' : 'quota') : e.status ? 'http' : 'rete'; }
   const merge1 = o => { for (const k in o) if (!out[k] && o[k]) out[k] = String(o[k]); };
   if (!out.titolo || !out.editore || !out.autori || !out.pagine) {
     try {
@@ -155,7 +155,7 @@ async function lookup(isbn) {
     if (m) { out.titolo = m[1].trim(); out.serie = m[2].trim(); out.numero = m[3]; }
   }
   for (const k in out) { if (out[k] == null || out[k] === '') delete out[k]; else out[k] = String(out[k]).slice(0, 400); }
-  return { d: out.titolo ? out : null, err: out.titolo ? null : err };
+  return { d: out.titolo ? out : null, err: out.titolo ? null : err, detail };
 }
 const ERRMSG = { quota: 'Google Books rifiuta le ricerche senza chiave: inserisci la tua chiave in Impostazioni › Ricerca dei libri.', chiave: 'La chiave Google Books non è valida o non è autorizzata per questo sito: controllala in Impostazioni.', rete: 'Nessuna connessione: riprova più tardi con "Cerca i dati mancanti".', http: 'Google Books non risponde: riprova più tardi.' };
 let warned = false;
@@ -492,9 +492,9 @@ function readSetupHash() {
 $('gSave').addEventListener('click', async () => {
   cfg.gkey = $('g-key').value.trim(); ls.set(K.cfg, cfg);
   const st = $('gStatus'); st.className = 'muted'; st.textContent = 'Provo una ricerca…';
-  const { d, err } = await lookup('9788845292613');
+  const { d, err, detail } = await lookup('9788845292613');
   if (d) { st.className = 'ok'; st.textContent = 'Ricerca funzionante: trovato «' + d.titolo + '». Ora puoi premere "Cerca i dati mancanti" qui sotto per completare i libri già scansionati.'; }
-  else { st.className = 'err'; st.textContent = err ? ERRMSG[err] : 'Il libro di prova non è stato trovato: riprova tra qualche minuto.'; }
+  else { st.className = 'err'; st.textContent = (err ? ERRMSG[err] : 'Il libro di prova non è stato trovato: riprova tra qualche minuto.') + (detail ? ' Risposta di Google: «' + detail + '»' : ''); }
 });
 
 /* ================= import / export ================= */
