@@ -16,6 +16,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121318);--ink:light-dark(#1b1c22,#ecebe6);--mut:light-dark(#5b5e6e,#a3a6b4);--line:light-dark(#e2e3ea,#2b2d38);--card:light-dark(#f4f5f9,#1b1d26);--blue:light-dark(#23305e,#9fb0f0);--band:light-dark(#23305e,#18203f);--acc:#e8452c;--ok:light-dark(#1d7a4c,#5fd19a);--warn:light-dark(#fff3d6,#3a3020)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.08;text-wrap:balance;margin:0}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px,env(safe-area-inset-left))}
@@ -112,6 +113,42 @@ legend{font:700 20px Literata,serif;margin-bottom:12px;padding:0}
 #qr svg{width:220px;height:220px;background:#fff;padding:8px;border-radius:8px}
 @media(max-width:860px){.scanlayout{grid-template-columns:1fr}}
 @media(max-width:760px){.row{grid-template-columns:44px minmax(0,1fr) auto;row-gap:4px}.row .c3,.row .c4,.row .c5{display:none}.row.head{display:none}.span2{grid-column:auto}.posbar{grid-template-columns:repeat(3,minmax(0,1fr))}.posbar button{grid-column:1/-1}}
+.topgal{display:flex;gap:12px;overflow-x:auto;padding:18px 2px 14px;margin-top:6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.topgal>*{flex:none;width:76px;height:112px;scroll-snap-align:start}
+.topgal .bk{width:76px;height:112px;border-radius:3px;box-shadow:0 6px 14px rgba(0,0,0,.35);cursor:pointer}
+.topgal .ghost{background:rgba(255,255,255,.08);border-radius:3px}
+.gc{container-type:inline-size;position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:11% 10%;color:#fff;overflow:hidden;font-family:Literata,Georgia,serif;text-align:start}
+.gc::before{content:"";position:absolute;inset:5%;border:1px solid rgba(255,255,255,.4);border-radius:2px;pointer-events:none}
+.gc b{font-weight:700;font-size:13.5cqw;line-height:1.12;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.gc i{font:500 10cqw/1.1 "Instrument Sans",sans-serif;font-style:normal;opacity:.85;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cov.gc{padding:5px 4px;font-size:9px}.cov.gc::before{display:none}.cov.gc i{display:none}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:26px 22px;padding:6px 0 10px}
+.cb{cursor:pointer;min-width:0;border-radius:6px;outline-offset:4px}
+.cb .bk{width:100%;aspect-ratio:2/3;height:auto;border-radius:3px;object-fit:cover;display:block;box-shadow:0 4px 12px rgba(0,0,0,.22);background:var(--card);transition:transform .15s}
+.cb:hover .bk{transform:translateY(-3px)}
+.bk.gc{display:flex!important;justify-content:space-between}
+.cb .ct{font-weight:600;font-size:14.5px;line-height:1.25;margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cb .ca{color:var(--mut);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb .cs{font-size:13px;margin-top:2px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.st5{color:#e0a100;letter-spacing:1px;white-space:nowrap}.st5 s{color:var(--line);text-decoration:none}
+.stars{display:flex;gap:2px;margin-top:4px}
+.stars button{min-height:44px;width:40px;padding:0;font-size:26px;background:none;border:0;color:var(--line);cursor:pointer}
+.stars button.on{color:#e0a100}
+.tagsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-block;font-size:12.5px;padding:2px 9px;border-radius:99px;background:light-dark(#e8ebf7,#262b40);color:var(--blue);white-space:nowrap}
+button.chip{min-height:30px;border:0;font-weight:500}
+.colrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.colrow input[type=color],.gencols input[type=color]{width:52px;min-height:40px;padding:2px;cursor:pointer}
+.gencols{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 18px;margin-bottom:12px}
+.gencols label{display:flex;gap:10px;align-items:center;font-size:15px}
+.spine.big{height:210px!important;display:block;padding:12px 5px;white-space:normal;text-overflow:clip;font-size:14px;line-height:1.2;text-shadow:0 1px 1px rgba(0,0,0,.35);text-align:start}
+.spine.big.alto{transform:none}
+.shelfgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 14px;padding:10px 6px 12px;border-bottom:10px solid #8a6544;align-items:end}
+.shelfgal .ct{font-size:13px}.shelfgal .ca{font-size:12.5px}
+@media(max-width:600px){.cgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px}.cb .ct{font-size:13px}.cb .ca{font-size:12px}.topgal>*,.topgal .bk{width:60px;height:88px}.spine.big{height:190px!important}.shelfgal{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.mobonly{display:none}
+@media(max-width:600px){.mobonly{display:inline-flex}#v-catalogo:not(.showf) .fx{display:none}#v-catalogo .bar label.fx{flex:0 0 100%;margin-bottom:-6px}}
 @media(max-width:600px){nav a{padding:11px 11px;font-size:15px}.bar select{flex:1 1 calc(50% - 5px)}.shelf{min-height:96px;margin-top:10px}.shelf .spine{height:auto!important;max-height:84px;min-height:60px}.stats{gap:4px 16px}.stats b{font-size:20px}}
 @media(prefers-reduced-motion:no-preference){.shelf .spine{transition:transform .15s}.shelf .spine:hover{transform:rotate(180deg) translateY(6px)}}
 </style>
@@ -123,7 +160,7 @@ legend{font:700 20px Literata,serif;margin-bottom:12px;padding:0}
       <div><h1>Biblioteca di casa</h1><div id="sync"><i></i><span>Solo su questo dispositivo</span></div></div>
       <div class="stats" id="stats"></div>
     </div>
-    <div class="shelf" id="topshelf" aria-label="Ultimi libri aggiunti"></div>
+    <div class="topgal" id="topgal" aria-label="Ultimi libri aggiunti"></div>
     <nav id="nav">
       <a href="#catalogo" data-v="catalogo">Catalogo</a>
       <a href="#scansiona" data-v="scansiona">Scansiona</a>
@@ -138,18 +175,22 @@ legend{font:700 20px Literata,serif;margin-bottom:12px;padding:0}
   <!-- CATALOGO -->
   <section class="view" id="v-catalogo">
     <div class="bar">
-      <input type="search" id="q" placeholder="Cerca titolo, autore, serie, ISBN…" aria-label="Cerca">
-      <select id="fcat" aria-label="Categoria"></select>
-      <select id="fgen" aria-label="Genere"></select>
-      <select id="fpos" aria-label="Stanza"></select>
-      <select id="fst" aria-label="Stato"><option value="">Tutti gli stati</option><option>Da leggere</option><option>In lettura</option><option>Letto</option><option value="prestito">In prestito</option><option value="todo">Da completare</option></select>
+      <input type="search" id="q" placeholder="Cerca titolo, autore, serie, tag, ISBN…" aria-label="Cerca">
+      <button type="button" id="fToggle" class="mobonly" aria-expanded="false">Filtri</button>
+      <select class="fx" id="fcat" aria-label="Categoria"></select>
+      <select class="fx" id="fgen" aria-label="Genere"></select>
+      <select class="fx" id="fpos" aria-label="Stanza"></select>
+      <select class="fx" id="ftag" aria-label="Tag"></select>
+      <select class="fx" id="fst" aria-label="Stato"><option value="">Tutti gli stati</option><option>Da leggere</option><option>In lettura</option><option>Letto</option><option value="prestito">In prestito</option><option value="todo">Da completare</option></select>
     </div>
     <div class="bar">
-      <label class="muted" for="grp">Raggruppa per</label>
-      <select id="grp"><option value="">Nessuno</option><option value="autore">Autore</option><option value="genere">Genere</option><option value="categoria">Categoria</option><option value="serie">Serie</option><option value="editore">Casa editrice</option><option value="pos">Posizione</option></select>
-      <label class="muted" for="srt">Ordina per</label>
-      <select id="srt"><option value="titolo">Titolo</option><option value="autore">Autore</option><option value="anno">Anno</option><option value="recenti">Aggiunti di recente</option></select>
+      <label class="muted fx" for="grp">Raggruppa per</label>
+      <select class="fx" id="grp"><option value="">Nessuno</option><option value="autore">Autore</option><option value="genere">Genere</option><option value="categoria">Categoria</option><option value="serie">Serie</option><option value="editore">Casa editrice</option><option value="pos">Posizione</option><option value="tag">Tag</option><option value="voto">Giudizio</option></select>
+      <label class="muted fx" for="srt">Ordina per</label>
+      <select class="fx" id="srt"><option value="titolo">Titolo</option><option value="autore">Autore</option><option value="anno">Anno</option><option value="recenti">Aggiunti di recente</option><option value="voto">Giudizio</option></select>
       <span class="muted" id="count"></span>
+      <span style="flex:1"></span>
+      <div class="seg" id="listSeg" role="group" aria-label="Visualizzazione"><button data-m="copertine" aria-pressed="true">Copertine</button><button data-m="elenco" aria-pressed="false">Elenco</button></div>
     </div>
     <div id="list"></div>
   </section>
@@ -223,7 +264,12 @@ legend{font:700 20px Literata,serif;margin-bottom:12px;padding:0}
       <fieldset><legend>Lettura e note</legend>
         <div class="grid">
           <label>Stato<select id="f-stato"><option>Da leggere</option><option>In lettura</option><option>Letto</option></select></label>
-          <label>Prestato a<input id="f-prestito"></label>
+          <div><span class="lab">Giudizio</span><div class="stars" id="starBox" role="radiogroup" aria-label="Giudizio da 1 a 5 stelle"></div><input type="hidden" id="f-voto"></div>
+          <label>Prezzo di copertina (€)<input id="f-prezzo" inputmode="decimal" placeholder="0,00"></label>
+          <label>Prestato a<input id="f-prestito" list="dl-prestiti"></label>
+          <label>Data del prestito<input id="f-dataPrestito" type="date"></label>
+          <label class="full">Tag <span class="muted">(separati da virgola)</span><input id="f-tag" placeholder="es. da rileggere, regalo, preferiti" autocomplete="off"><span class="tagsug" id="tagSug"></span></label>
+          <div class="full colrow"><span class="lab">Colore del dorso</span><input type="color" id="colPick" aria-label="Colore del dorso"><input type="hidden" id="f-colore"><span class="muted" id="colInfo"></span><button type="button" class="sm" id="colAuto">Usa il colore del genere</button></div>
           <label class="full">Note<textarea id="f-note"></textarea></label>
         </div>
       </fieldset>
@@ -239,7 +285,7 @@ legend{font:700 20px Literata,serif;margin-bottom:12px;padding:0}
 
   <!-- SCAFFALI -->
   <section class="view" id="v-scaffali">
-    <div class="bar"><div class="seg" id="shelfSeg" role="group" aria-label="Visualizzazione"><button data-m="dorsi" aria-pressed="true">Dorsi</button><button data-m="elenco" aria-pressed="false">Elenco</button></div><span class="muted">Colori per genere · tocca un libro per aprirne la scheda</span></div>
+    <div class="bar"><div class="seg" id="shelfSeg" role="group" aria-label="Visualizzazione"><button data-m="dorsi" aria-pressed="true">Dorsi</button><button data-m="copertine" aria-pressed="false">Copertine</button><button data-m="elenco" aria-pressed="false">Elenco</button></div><span class="muted">Tocca un libro per aprirne la scheda · colori dei dorsi in Impostazioni</span></div>
     <div id="rooms"></div>
   </section>
 
@@ -277,6 +323,15 @@ legend{font:700 20px Literata,serif;margin-bottom:12px;padding:0}
       <div class="actions"><button id="impGo">Importa elenco</button><span class="muted" id="impSt"></span></div>
     </div>
     <div class="card">
+      <h3>Aspetto dei dorsi</h3>
+      <p class="muted" style="margin-top:0">Scegli il verso del titolo e un colore per ogni genere. Un colore impostato nella scheda del singolo libro vale sopra quello del genere. Le scelte si sincronizzano su tutti i dispositivi.</p>
+      <div class="actions" style="margin:0 0 12px"><span class="lab">Titolo sul dorso</span>
+        <label class="check"><input type="radio" name="verso" value="basso"> dal basso verso l'alto</label>
+        <label class="check"><input type="radio" name="verso" value="alto"> dall'alto verso il basso</label></div>
+      <div class="gencols" id="genCols"></div>
+      <div class="actions"><button id="colReset" class="sm">Ripristina i colori predefiniti</button></div>
+    </div>
+    <div class="card">
       <h3>Copie di sicurezza</h3>
       <div class="actions">
         <button id="expCsv">Esporta CSV (Excel)</button>
@@ -290,7 +345,7 @@ legend{font:700 20px Literata,serif;margin-bottom:12px;padding:0}
 </main>
 
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden>Annulla</button></div>
-<datalist id="dl-autori"></datalist><datalist id="dl-editori"></datalist><datalist id="dl-collane"></datalist><datalist id="dl-serie"></datalist><datalist id="dl-generi"></datalist><datalist id="dl-lingue"></datalist><datalist id="dl-stanze"></datalist><datalist id="dl-mobili"></datalist><datalist id="dl-ripiani"></datalist>
+<datalist id="dl-autori"></datalist><datalist id="dl-editori"></datalist><datalist id="dl-collane"></datalist><datalist id="dl-serie"></datalist><datalist id="dl-generi"></datalist><datalist id="dl-lingue"></datalist><datalist id="dl-stanze"></datalist><datalist id="dl-mobili"></datalist><datalist id="dl-ripiani"></datalist><datalist id="dl-prestiti"></datalist>
 
 <script src="zxing.min.js"></script>
 <script src="qrcode.js"></script>
