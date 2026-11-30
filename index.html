@@ -6,17 +6,19 @@
 <meta name="theme-color" content="#23305e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Biblioteca">
+<meta name="apple-mobile-web-app-title" content="Prampolini">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Biblioteca di casa</title>
+<title>Biblioteca Prampolini</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121318);--ink:light-dark(#1b1c22,#ecebe6);--mut:light-dark(#5b5e6e,#a3a6b4);--line:light-dark(#e2e3ea,#2b2d38);--card:light-dark(#f4f5f9,#1b1d26);--blue:light-dark(#23305e,#9fb0f0);--band:light-dark(#23305e,#18203f);--acc:#e8452c;--ok:light-dark(#1d7a4c,#5fd19a);--warn:light-dark(#fff3d6,#3a3020)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.ver{font:500 13px "Instrument Sans",sans-serif;color:#c4cbea;vertical-align:middle;white-space:nowrap}
+.vlist{margin:6px 0 0;padding-left:20px}.vlist li{margin:2px 0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.08;text-wrap:balance;margin:0}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px,env(safe-area-inset-left))}
@@ -157,7 +159,7 @@ button.chip{min-height:30px;border:0;font-weight:500}
 <header>
   <div class="wrap">
     <div class="top">
-      <div><h1>Biblioteca di casa</h1><div id="sync"><i></i><span>Solo su questo dispositivo</span></div></div>
+      <div><h1>Biblioteca Prampolini <span class="ver" id="verTag"></span></h1><div id="sync"><i></i><span>Solo su questo dispositivo</span></div></div>
       <div class="stats" id="stats"></div>
     </div>
     <div class="topgal" id="topgal" aria-label="Ultimi libri aggiunti"></div>
@@ -345,6 +347,11 @@ button.chip{min-height:30px;border:0;font-weight:500}
         <label class="check"><input type="radio" name="verso" value="alto"> dall'alto verso il basso</label></div>
       <div class="gencols" id="genCols"></div>
       <div class="actions"><button id="colReset" class="sm">Ripristina i colori predefiniti</button></div>
+    </div>
+    <div class="card">
+      <h3>Informazioni</h3>
+      <p style="margin:0">Biblioteca Prampolini · <b id="verInfo"></b></p>
+      <details style="margin-top:8px"><summary>Novità delle versioni</summary><div id="verHist"></div></details>
     </div>
     <div class="card">
       <h3>Copie di sicurezza</h3>

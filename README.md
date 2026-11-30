@@ -1,4 +1,4 @@
-# Biblioteca di casa
+# Biblioteca Prampolini
 
 Catalogo dei libri di casa per PC e iPhone: lettura dal vivo del codice a barre con la fotocamera, dati del libro cercati online dall'ISBN (Google Books, con Open Library come riserva), classificazione per categoria, genere, serie, autore, casa editrice e posizione (stanza › libreria › ripiano).
 

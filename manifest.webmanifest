@@ -1,6 +1,6 @@
 {
-  "name": "Biblioteca di casa",
-  "short_name": "Biblioteca",
+  "name": "Biblioteca Prampolini",
+  "short_name": "Prampolini",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

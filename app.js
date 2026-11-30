@@ -1,9 +1,14 @@
-/* Biblioteca di casa — app statica per GitHub Pages
+/* Biblioteca Prampolini — app statica per GitHub Pages
    Dati: localStorage + file JSON in un repository GitHub privato (API contents).
    Ricerca ISBN: Google Books, con Open Library come riserva. */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
+/* Versione dell'app: aumentare a ogni aggiornamento (1.0, 1.1, 1.2…) e aggiungere una riga in VERSIONI */
+const APP_VERSION = '1.0';
+const VERSIONI = [
+  ['1.0', '30/11/2026', 'Prima versione numerata e nuovo nome «Biblioteca Prampolini». Comprende: scansione dal vivo con ricerca ISBN, sincronizzazione con GitHub, catalogo a copertine ed elenco, scaffali con dorsi, copertine ed elenco, giudizio a stelle, tag, prestiti con data, prezzo, colori dei dorsi, filtri e ordinamenti, importazione dei libri Kindle.']
+];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CATS = ['Narrativa', 'Saggistica', 'Ragazzi', 'Fumetti e graphic novel', 'Poesia e teatro', 'Manuali e tecnica', 'Arte e fotografia', 'Cucina', 'Viaggi', 'Consultazione', 'Religione e spiritualità', 'Altro'];
 const FIELDS = ['isbn', 'titolo', 'sottotitolo', 'autori', 'editore', 'collana', 'serie', 'numero', 'categoria', 'genere', 'anno', 'lingua', 'pagine', 'copertina', 'stanza', 'mobile', 'ripiano', 'stato', 'prestito', 'dataPrestito', 'voto', 'prezzo', 'tag', 'colore', 'note'];
@@ -597,9 +602,9 @@ $('impGo').addEventListener('click', () => {
 });
 $('expCsv').addEventListener('click', () => {
   const cols = FIELDS.filter(f => f !== 'copertina' && f !== 'colore'); const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  download('biblioteca.csv', '﻿' + cols.join(';') + '\n' + live().map(b => cols.map(c => q(b[c])).join(';')).join('\n'), 'text/csv;charset=utf-8');
+  download('biblioteca-prampolini.csv', '﻿' + cols.join(';') + '\n' + live().map(b => cols.map(c => q(b[c])).join(';')).join('\n'), 'text/csv;charset=utf-8');
 });
-$('expJson').addEventListener('click', () => download('biblioteca-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ versione: 1, libri: all }, null, 1), 'application/json'));
+$('expJson').addEventListener('click', () => download('biblioteca-prampolini-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ versione: 1, libri: all }, null, 1), 'application/json'));
 $('impJson').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const d = JSON.parse(await f.text()); const L = Array.isArray(d) ? d : d.libri; if (!Array.isArray(L)) throw 0; all = merge(all, L.filter(x => x && x.id)); dirty = true; persist(); renderAll(); scheduleSync(); $('bkSt').textContent = `Ripristinati ${L.length} record.`; }
@@ -613,6 +618,12 @@ document.addEventListener('error', e => {
   const id = im.closest('[data-id]')?.dataset.id; const b = all.find(x => x.id === id) || {};
   im.outerHTML = genCover(b, im.dataset.fb);
 }, true);
+
+/* ================= versione ================= */
+$('verTag').textContent = 'v' + APP_VERSION;
+$('verInfo').textContent = 'versione ' + APP_VERSION + ' del ' + VERSIONI[0][1];
+$('verHist').innerHTML = '<ul class="vlist">' + VERSIONI.map(([v, d, t]) => `<li><b>${esc(v)}</b> (${esc(d)}): ${esc(t)}</li>`).join('') + '</ul>';
+{ const seen = ls.get('bib.ver', ''); if (seen && seen !== APP_VERSION) setTimeout(() => toast('Aggiornata alla versione ' + APP_VERSION + ': le novità sono in Impostazioni › Informazioni'), 800); ls.set('bib.ver', APP_VERSION); }
 
 /* ================= avvio ================= */
 const fromSetup = readSetupHash();
