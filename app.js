@@ -213,6 +213,8 @@ function renderAll() {
   const last = [...B].sort((a, b) => (b.creato || 0) - (a.creato || 0)).slice(0, 40);
   $('topgal').innerHTML = last.length ? last.map(b => `<div data-id="${esc(b.id)}" tabindex="0" title="${esc(b.titolo + (b.autori ? ' — ' + b.autori : ''))}">${cover(b, 'bk')}</div>`).join('') : Array.from({ length: 12 }, () => '<span class="ghost"></span>').join('');
   fillSelect($('ftag'), 'Tutti i tag', allTags());
+  fillSelect($('sfcat'), 'Tutte le categorie', uniq('categoria')); fillSelect($('sfgen'), 'Tutti i generi', uniq('genere'));
+  fillSelect($('sfpos'), 'Tutte le stanze', uniq('stanza')); fillSelect($('sftag'), 'Tutti i tag', allTags());
   fillSelect($('fcat'), 'Tutte le categorie', uniq('categoria'));
   fillSelect($('fgen'), 'Tutti i generi', uniq('genere'));
   fillSelect($('fpos'), 'Tutte le stanze', uniq('stanza'));
@@ -226,8 +228,9 @@ function bigSpine(b) { // dorso: stessa altezza per tutti, titolo dall'inizio + 
   const verso = sets().verso === 'alto' ? ' alto' : '';
   return `<div class="spine big${verso}" role="button" tabindex="0" data-id="${esc(b.id)}" title="${esc(b.titolo + (b.autori ? ' — ' + b.autori : ''))}" style="width:${w}px;background:${colorOf(b)}"><span class="st">${esc(b.titolo)}</span>${sur ? `<span class="sa">${esc(sur)}</span>` : ''}</div>`;
 }
-function filtered() {
-  const q = $('q').value.trim().toLowerCase(), c = $('fcat').value, g = $('fgen').value, p = $('fpos').value, s = $('fst').value, t = $('ftag').value;
+function filtered(pre = '') { // pre = '' catalogo, 's' scaffali
+  const v = id => ($(pre + id) ? $(pre + id).value : '');
+  const q = v('q').trim().toLowerCase(), c = v('fcat'), g = v('fgen'), p = v('fpos'), s = v('fst'), t = v('ftag');
   return live().filter(b => (!c || b.categoria === c) && (!g || b.genere === g) && (!p || b.stanza === p) && (!t || tagsOf(b).includes(t))
     && (!s || (s === 'prestito' ? !!b.prestito : s === 'todo' ? !!b.todo : (b.stato || 'Da leggere') === s))
     && (!q || FIELDS.some(f => f !== 'copertina' && f !== 'colore' && String(b[f] || '').toLowerCase().includes(q))));
@@ -245,10 +248,14 @@ function card(b) {
   return `<div class="cb" data-id="${esc(b.id)}" tabindex="0">${cover(b, 'bk')}<div class="ct">${esc(b.titolo)}</div><div class="ca">${esc(b.autori || ' ')}</div><div class="cs">${sub}</div></div>`;
 }
 let listMode = ls.get('bib.listmode', 'copertine');
+function sortBooks(L, srt) {
+  const key = { titolo: b => (b.titolo || '').toLowerCase(), autore: b => (surname(firstAuthor(b)) + ' ' + (b.serie || '') + ' ' + (b.titolo || '')).toLowerCase(), serie: b => ((b.serie || '\uffff') + ' ' + String(+b.numero || 0).padStart(5, '0') + ' ' + (b.titolo || '')).toLowerCase(), anno: b => +b.anno || 0, recenti: b => -(b.creato || 0), voto: b => -(+b.voto || 0) }[srt] || (b => (b.titolo || '').toLowerCase());
+  const cmp = (x, y) => typeof x === 'number' ? x - y : x.localeCompare(y, 'it', { numeric: true });
+  return L.sort((a, b) => cmp(key(a), key(b)) || (+a.numero || 0) - (+b.numero || 0) || cmp((a.titolo || '').toLowerCase(), (b.titolo || '').toLowerCase()));
+}
 function renderList() {
   const L = filtered(), srt = $('srt').value, grp = $('grp').value, N = live().length;
-  const key = { titolo: b => (b.titolo || '').toLowerCase(), autore: b => surname(firstAuthor(b)).toLowerCase(), anno: b => +b.anno || 0, recenti: b => -(b.creato || 0), voto: b => -(+b.voto || 0) }[srt];
-  L.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : (+a.numero || 0) - (+b.numero || 0); });
+  sortBooks(L, srt);
   $('count').textContent = L.length === N ? `${N} libri` : `${L.length} di ${N} libri`;
   if (!N) { $('list').innerHTML = `<div class="empty"><h2>La biblioteca è vuota</h2><p class="muted">Vai su Scansiona, scrivi stanza, libreria e ripiano, avvia la fotocamera e passa i libri uno dopo l'altro.</p><a class="btn pri" href="#scansiona">Inizia a scansionare</a></div>`; return; }
   if (!L.length) { $('list').innerHTML = `<div class="empty"><h2>Nessun libro trovato</h2><p class="muted">Prova a togliere qualche filtro.</p></div>`; return; }
@@ -270,7 +277,9 @@ function row(b) {
   return `<div class="row" data-id="${esc(b.id)}" tabindex="0">${cover(b)}<div class="t">${esc(b.titolo)}<small>${esc(b.autori || '—')}${b.anno ? ' · ' + esc(b.anno) : ''} ${stars(b.voto)}</small>${tg ? `<small>${tg}</small>` : ''}</div><span class="c3 muted">${esc(ser || '—')}</span><span class="c4">${esc(b.editore || '—')}</span><span class="c5 muted">${esc(posOf(b) || '—')}</span><span><span class="pill ${stc}">${esc(lbl)}</span></span></div>`;
 }
 function renderRooms() {
-  const B = live();
+  const ALL = live(), B = filtered('s');
+  $('sCount').textContent = B.length === ALL.length ? `${ALL.length} libri` : `${B.length} di ${ALL.length} libri`;
+  if (ALL.length && !B.length) { $('rooms').innerHTML = `<div class="empty"><h2>Nessun libro trovato</h2><p class="muted">Prova a togliere qualche filtro.</p></div>`; return; }
   if (!B.length) { $('rooms').innerHTML = `<div class="empty"><h2>Nessuno scaffale ancora</h2><p class="muted">Quando registri un libro indica stanza, libreria e ripiano: qui comparirà la tua casa, ripiano per ripiano.</p></div>`; return; }
   const R = new Map();
   for (const b of B) {
@@ -286,13 +295,17 @@ function renderRooms() {
     : `<div class="shelfwrap"><div class="shelf2">${l.map(bigSpine).join('')}</div><div class="lbl2">Ripiano ${esc(p)} · ${l.length}</div></div>`;
   $('rooms').innerHTML = [...R.keys()].sort(cmp).map(r => {
     const M = R.get(r); let n = 0; M.forEach(P => P.forEach(l => n += l.length));
-    return `<div class="room"><h2>${esc(r)} <span class="muted" style="font:500 15px 'Instrument Sans'">${n} libri</span></h2>` + [...M.keys()].sort(cmp).map(m => `<div class="unit">${esc(m)}</div>` + [...M.get(m).keys()].sort(cmp).map(p => shelf(p, M.get(m).get(p).sort((a, b) => cmp(surname(firstAuthor(a)) + a.titolo, surname(firstAuthor(b)) + b.titolo)))).join('')).join('') + `</div>`;
+    return `<div class="room"><h2>${esc(r)} <span class="muted" style="font:500 15px 'Instrument Sans'">${n} libri</span></h2>` + [...M.keys()].sort(cmp).map(m => `<div class="unit">${esc(m)}</div>` + [...M.get(m).keys()].sort(cmp).map(p => shelf(p, sortBooks(M.get(m).get(p), $('ssrt').value))).join('')).join('') + `</div>`;
   }).join('');
 }
 let shelfMode = ls.get('bib.shelfmode', 'dorsi');
 function setShelfMode(m) { shelfMode = m; ls.set('bib.shelfmode', m); document.querySelectorAll('#shelfSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); renderRooms(); }
 document.querySelectorAll('#shelfSeg button').forEach(x => x.addEventListener('click', () => setShelfMode(x.dataset.m)));
 setShelfMode(shelfMode);
+['sq', 'sfcat', 'sfgen', 'sfpos', 'sfst', 'sftag', 'ssrt'].forEach(id => $(id).addEventListener('input', renderRooms));
+{ const v = ls.get('bib.ssrt', ''); if (v) $('ssrt').value = v; }
+$('ssrt').addEventListener('change', () => ls.set('bib.ssrt', $('ssrt').value));
+$('sToggle').addEventListener('click', () => { const on = $('v-scaffali').classList.toggle('showf'); $('sToggle').setAttribute('aria-expanded', on); $('sToggle').textContent = on ? 'Chiudi filtri' : 'Filtri'; });
 function setListMode(m) { listMode = m; ls.set('bib.listmode', m); document.querySelectorAll('#listSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); renderList(); }
 document.querySelectorAll('#listSeg button').forEach(x => x.addEventListener('click', () => setListMode(x.dataset.m)));
 setListMode(listMode);
