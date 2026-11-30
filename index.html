@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#23305e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Biblioteca">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Biblioteca di casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121318);--ink:light-dark(#1b1c22,#ecebe6);--mut:light-dark(#5b5e6e,#a3a6b4);--line:light-dark(#e2e3ea,#2b2d38);--card:light-dark(#f4f5f9,#1b1d26);--blue:light-dark(#23305e,#9fb0f0);--band:light-dark(#23305e,#18203f);--acc:#e8452c;--ok:light-dark(#1d7a4c,#5fd19a);--warn:light-dark(#fff3d6,#3a3020)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.08;text-wrap:balance;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px,env(safe-area-inset-left))}
+header{background:var(--band);color:#fff;padding-top:max(18px,env(safe-area-inset-top))}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,5vw,46px)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:#d6dcf5}
+.stats b{display:block;font:700 24px/1.1 Literata,serif;color:#fff}
+#sync{font-size:14px;color:#c4cbea;display:flex;gap:8px;align-items:center}
+#sync i{width:9px;height:9px;border-radius:50%;background:#8b93b8;display:inline-block}
+#sync.ok i{background:#5fd19a}#sync.err i{background:var(--acc)}#sync.busy i{background:#f1c27d}
+.shelf{display:flex;align-items:flex-end;gap:3px;min-height:130px;padding:16px 4px 0;border-bottom:12px solid #6b4a2e;box-shadow:0 10px 0 -2px #3e2a19;margin-top:16px;overflow:hidden}
+.spine{flex:none;border:0;padding:8px 0;border-radius:3px 3px 0 0;color:#fff;font:600 12px/1.1 "Instrument Sans",sans-serif;writing-mode:vertical-rl;transform:rotate(180deg);text-align:start;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;box-shadow:inset -3px 0 0 rgba(0,0,0,.22),inset 2px 0 0 rgba(255,255,255,.18)}
+.spine:hover,.spine:focus-visible{filter:brightness(1.15);outline:2px solid var(--acc);outline-offset:1px}
+.spine.ghost{opacity:.25;cursor:default}
+nav{display:flex;gap:4px;margin-top:24px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:#d6dcf5;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{padding:22px 0 60px}
+.view{display:none}.view.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar input[type=search]{flex:1 1 260px;width:auto}.bar select{flex:0 1 180px;width:auto}
+button,.btn{font:600 15px/1 "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
+button.pri{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#121318)}
+button.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+button.danger{color:var(--acc)}
+button.sm{min-height:34px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+.muted{color:var(--mut);font-size:14px}
+.group h3{font-size:22px;margin:26px 0 8px;display:flex;gap:10px;align-items:baseline}
+.group h3 span{font:500 14px "Instrument Sans";color:var(--mut)}
+.row{display:grid;grid-template-columns:44px minmax(0,2.4fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.3fr) 100px;gap:14px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}
+.row:hover{background:var(--card)}
+.row.head{cursor:default;font-size:13px;color:var(--mut);background:none}
+.cov{width:44px;height:62px;border-radius:3px;object-fit:cover;display:block;background:var(--card)}
+div.cov{display:flex;align-items:flex-end;padding:4px;color:#fff;font:700 10px/1 Literata,serif;overflow:hidden}
+.t{font-weight:600}.t small{display:block;font-weight:400;color:var(--mut);font-size:14px}
+.pill{display:inline-block;font-size:13px;padding:3px 9px;border-radius:99px;background:var(--card);white-space:nowrap}
+.st-letto{background:light-dark(#dff2e6,#1d3a29)}.st-in{background:light-dark(#fde7c4,#43351a)}.st-todo{background:var(--warn)}
+.empty{text-align:center;padding:46px 16px;border:2px dashed var(--line);border-radius:16px}
+.empty h2{font-size:28px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.grid label,.lab{display:block;font-size:14px;color:var(--mut);font-weight:500}
+.grid label input,.grid label select,.grid label textarea{margin-top:4px}
+.span2{grid-column:span 2}.full{grid-column:1/-1}
+fieldset{border:0;padding:0;margin:0 0 22px}
+legend{font:700 20px Literata,serif;margin-bottom:12px;padding:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.check{display:flex;gap:8px;align-items:center;font-size:15px}.check input{width:20px;min-height:20px}
+/* scanner */
+.posbar{background:var(--card);border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:14px}
+.posbar label{font-size:13px;color:var(--mut)}
+.cam{position:relative;background:#0b0d14;border-radius:16px;overflow:hidden;aspect-ratio:4/3;max-height:62vh;width:100%;display:grid;place-items:center}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .guide{position:absolute;left:10%;right:10%;top:30%;bottom:30%;border:3px solid rgba(255,255,255,.85);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none;transition:border-color .15s}
+.cam .guide::after{content:"";position:absolute;left:4%;right:4%;top:50%;height:2px;background:var(--acc)}
+.cam.hit .guide{border-color:#5fd19a}
+.cam .idle{position:relative;color:#fff;text-align:center;padding:20px}
+.cam .msg{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:8px 12px;font-size:15px;display:none}
+.camctl{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px;align-items:center}
+.scanlayout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+.sess{display:flex;flex-direction:column;gap:8px}
+.it{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:8px 10px}
+.it .cov{width:40px;height:56px}
+.it.dup{outline:2px solid var(--acc)}
+.prev{display:flex;gap:14px;align-items:center;margin-bottom:16px}.prev img{width:76px;height:108px;object-fit:cover;border-radius:4px}
+.room{margin-bottom:34px}.room>h2{font-size:30px;margin-bottom:6px}
+.unit{margin:16px 0 4px;font-weight:600}
+.shelf2{display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px;padding:10px 6px 0;border-bottom:10px solid #8a6544;min-height:80px;margin-bottom:4px;position:relative}
+.shelf2 .lbl{position:absolute;left:0;bottom:-30px;font-size:13px;color:var(--mut)}
+.shelfwrap{margin-bottom:38px}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
+.toast button{min-height:36px;background:transparent;color:var(--bg);border-color:var(--bg)}
+.card{background:var(--card);border-radius:14px;padding:18px;margin-bottom:18px}
+.card h3{font-size:21px;margin-bottom:8px}
+.ok{color:var(--ok)}.err{color:var(--acc)}
+#qr svg{width:220px;height:220px;background:#fff;padding:8px;border-radius:8px}
+@media(max-width:860px){.scanlayout{grid-template-columns:1fr}}
+@media(max-width:760px){.row{grid-template-columns:44px minmax(0,1fr) auto;row-gap:4px}.row .c3,.row .c4,.row .c5{display:none}.row.head{display:none}.span2{grid-column:auto}.posbar{grid-template-columns:repeat(3,minmax(0,1fr))}.posbar button{grid-column:1/-1}}
+@media(max-width:600px){nav a{padding:11px 11px;font-size:15px}.bar select{flex:1 1 calc(50% - 5px)}.shelf{min-height:96px;margin-top:10px}.shelf .spine{height:auto!important;max-height:84px;min-height:60px}.stats{gap:4px 16px}.stats b{font-size:20px}}
+@media(prefers-reduced-motion:no-preference){.shelf .spine{transition:transform .15s}.shelf .spine:hover{transform:rotate(180deg) translateY(6px)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div><h1>Biblioteca di casa</h1><div id="sync"><i></i><span>Solo su questo dispositivo</span></div></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="shelf" id="topshelf" aria-label="Ultimi libri aggiunti"></div>
+    <nav id="nav">
+      <a href="#catalogo" data-v="catalogo">Catalogo</a>
+      <a href="#scansiona" data-v="scansiona">Scansiona</a>
+      <a href="#scheda" data-v="scheda">Scheda</a>
+      <a href="#scaffali" data-v="scaffali">Scaffali</a>
+      <a href="#impostazioni" data-v="impostazioni">Impostazioni</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- CATALOGO -->
+  <section class="view" id="v-catalogo">
+    <div class="bar">
+      <input type="search" id="q" placeholder="Cerca titolo, autore, serie, ISBN…" aria-label="Cerca">
+      <select id="fcat" aria-label="Categoria"></select>
+      <select id="fgen" aria-label="Genere"></select>
+      <select id="fpos" aria-label="Stanza"></select>
+      <select id="fst" aria-label="Stato"><option value="">Tutti gli stati</option><option>Da leggere</option><option>In lettura</option><option>Letto</option><option value="prestito">In prestito</option><option value="todo">Da completare</option></select>
+    </div>
+    <div class="bar">
+      <label class="muted" for="grp">Raggruppa per</label>
+      <select id="grp"><option value="">Nessuno</option><option value="autore">Autore</option><option value="genere">Genere</option><option value="categoria">Categoria</option><option value="serie">Serie</option><option value="editore">Casa editrice</option><option value="pos">Posizione</option></select>
+      <label class="muted" for="srt">Ordina per</label>
+      <select id="srt"><option value="titolo">Titolo</option><option value="autore">Autore</option><option value="anno">Anno</option><option value="recenti">Aggiunti di recente</option></select>
+      <span class="muted" id="count"></span>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <!-- SCANSIONA -->
+  <section class="view" id="v-scansiona">
+    <div class="posbar">
+      <label>Stanza<input id="p-stanza" list="dl-stanze" placeholder="Soggiorno"></label>
+      <label>Libreria / mobile<input id="p-mobile" list="dl-mobili" placeholder="Libreria grande"></label>
+      <label>Ripiano<input id="p-ripiano" list="dl-ripiani" placeholder="1"></label>
+      <button id="nextShelf" class="sm" title="Passa al ripiano successivo">Ripiano successivo</button>
+    </div>
+    <div class="scanlayout">
+      <div>
+        <div class="cam" id="cam">
+          <video id="video" playsinline muted autoplay></video>
+          <div class="guide" id="guide" hidden></div>
+          <div class="idle" id="idle"><h2 style="font-size:26px;margin-bottom:8px">Inquadra i codici a barre</h2><p style="margin:0 0 14px;color:#c4cbea">Tieni il codice dentro il riquadro: ogni libro letto viene registrato nella posizione indicata sopra.</p><button class="acc" id="camStart">Avvia la fotocamera</button></div>
+          <div class="msg" id="camMsg"></div>
+        </div>
+        <div class="camctl">
+          <button id="camStop" hidden>Ferma</button>
+          <button id="torch" hidden>Torcia</button>
+          <select id="camSel" hidden aria-label="Fotocamera" style="width:auto;flex:1 1 200px"></select>
+          <label class="check"><input type="radio" name="mode" value="rapido" checked> Salva subito</label>
+          <label class="check"><input type="radio" name="mode" value="scheda"> Apri la scheda</label>
+        </div>
+        <div class="bar">
+          <input id="manIsbn" inputmode="numeric" placeholder="ISBN a mano o con lettore USB, poi Invio" aria-label="ISBN manuale" style="flex:1 1 240px;width:auto">
+          <button id="manGo">Aggiungi</button>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:22px;margin-bottom:10px">Letti in questa sessione <span class="muted" id="sessN"></span></h3>
+        <div class="sess" id="sess"><p class="muted">Ancora nessun libro: avvia la fotocamera e passa i libri uno dopo l'altro.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCHEDA -->
+  <section class="view" id="v-scheda">
+    <h2 id="ftitle" style="font-size:30px;margin-bottom:16px">Nuovo libro</h2>
+    <div class="prev" id="pv"></div>
+    <form id="form" autocomplete="off">
+      <fieldset><legend>Il libro</legend>
+        <div class="grid">
+          <label>ISBN<input id="f-isbn" inputmode="numeric" placeholder="978…"></label>
+          <div style="align-self:end"><button type="button" id="btnLookup">Cerca dati dall'ISBN</button></div>
+          <label class="span2">Titolo *<input id="f-titolo" required></label>
+          <label>Sottotitolo<input id="f-sottotitolo"></label>
+          <label class="span2">Autori <span class="muted">(separati da ;)</span><input id="f-autori" list="dl-autori"></label>
+          <label>Casa editrice<input id="f-editore" list="dl-editori"></label>
+          <label>Collana<input id="f-collana" list="dl-collane"></label>
+          <label>Serie / saga<input id="f-serie" list="dl-serie"></label>
+          <label>N° nella serie<input id="f-numero" inputmode="numeric"></label>
+          <label>Categoria<select id="f-categoria"></select></label>
+          <label>Genere<input id="f-genere" list="dl-generi"></label>
+          <label>Anno<input id="f-anno" inputmode="numeric"></label>
+          <label>Lingua<input id="f-lingua" list="dl-lingue"></label>
+          <label>Pagine<input id="f-pagine" inputmode="numeric"></label>
+          <label class="full">Copertina (indirizzo immagine)<input id="f-copertina" inputmode="url"></label>
+        </div>
+      </fieldset>
+      <fieldset><legend>Dove si trova</legend>
+        <div class="grid">
+          <label>Stanza<input id="f-stanza" list="dl-stanze"></label>
+          <label>Libreria / mobile<input id="f-mobile" list="dl-mobili"></label>
+          <label>Ripiano<input id="f-ripiano" list="dl-ripiani"></label>
+        </div>
+      </fieldset>
+      <fieldset><legend>Lettura e note</legend>
+        <div class="grid">
+          <label>Stato<select id="f-stato"><option>Da leggere</option><option>In lettura</option><option>Letto</option></select></label>
+          <label>Prestato a<input id="f-prestito"></label>
+          <label class="full">Note<textarea id="f-note"></textarea></label>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button type="submit" class="pri" id="btnSave">Salva nel catalogo</button>
+        <button type="button" id="btnNew">Nuova scheda vuota</button>
+        <span class="muted" id="stForm"></span>
+        <span style="flex:1"></span>
+        <button type="button" class="danger" id="btnDel" hidden>Elimina libro</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- SCAFFALI -->
+  <section class="view" id="v-scaffali">
+    <p class="muted" style="margin-top:0">Ogni ripiano mostra i suoi libri come dorsi, colorati per genere. Tocca un dorso per aprirne la scheda.</p>
+    <div id="rooms"></div>
+  </section>
+
+  <!-- IMPOSTAZIONI -->
+  <section class="view" id="v-impostazioni">
+    <div class="card">
+      <h3>Sincronizzazione con GitHub</h3>
+      <p class="muted" style="margin-top:0">Il catalogo viene salvato nel file <code>biblioteca.json</code> di un tuo repository privato. Inserisci gli stessi dati su PC e iPhone (o usa il QR qui sotto) e i dispositivi resteranno allineati.</p>
+      <div class="grid">
+        <label>Utente GitHub<input id="c-owner" autocapitalize="off" spellcheck="false"></label>
+        <label>Repository dei dati<input id="c-repo" placeholder="biblioteca-dati" autocapitalize="off" spellcheck="false"></label>
+        <label>Ramo<input id="c-branch" placeholder="main" autocapitalize="off" spellcheck="false"></label>
+        <label class="span2">Token di accesso<input id="c-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      </div>
+      <div class="actions" style="margin-top:14px">
+        <button class="pri" id="cSave">Salva e collega</button>
+        <button id="cSync">Sincronizza ora</button>
+        <button id="cQr">Mostra QR per l'altro dispositivo</button>
+        <button class="danger" id="cForget">Scollega questo dispositivo</button>
+      </div>
+      <p id="cStatus" class="muted"></p>
+      <div id="qr"></div>
+    </div>
+    <div class="card">
+      <h3>Importa un elenco di ISBN</h3>
+      <p class="muted" style="margin-top:0">Incolla un ISBN per riga (per esempio esportato da un'app di scansione). Verranno aggiunti nella posizione indicata nella pagina Scansiona e i dati verranno cercati online uno alla volta.</p>
+      <textarea id="impIsbn" placeholder="9788804668237&#10;9788806219352"></textarea>
+      <div class="actions"><button id="impGo">Importa elenco</button><span class="muted" id="impSt"></span></div>
+    </div>
+    <div class="card">
+      <h3>Copie di sicurezza</h3>
+      <div class="actions">
+        <button id="expCsv">Esporta CSV (Excel)</button>
+        <button id="expJson">Esporta copia completa (JSON)</button>
+        <label class="btn" for="impJson">Ripristina da JSON</label><input type="file" id="impJson" accept=".json,application/json" hidden>
+        <button id="fillAll">Cerca i dati mancanti</button>
+      </div>
+      <p class="muted" id="bkSt"></p>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden>Annulla</button></div>
+<datalist id="dl-autori"></datalist><datalist id="dl-editori"></datalist><datalist id="dl-collane"></datalist><datalist id="dl-serie"></datalist><datalist id="dl-generi"></datalist><datalist id="dl-lingue"></datalist><datalist id="dl-stanze"></datalist><datalist id="dl-mobili"></datalist><datalist id="dl-ripiani"></datalist>
+
+<script src="zxing.min.js"></script>
+<script src="qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
