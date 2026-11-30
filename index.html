@@ -250,6 +250,13 @@ legend{font:700 20px Literata,serif;margin-bottom:12px;padding:0}
       <div id="qr"></div>
     </div>
     <div class="card">
+      <h3>Ricerca dei libri</h3>
+      <p class="muted" style="margin-top:0">Google Books, senza una chiave personale, rifiuta quasi tutte le ricerche. Con la tua chiave gratuita (circa 1.000 ricerche al giorno) titoli, autori ed editori arrivano da soli. La chiave viaggia anche nel QR per l'altro dispositivo.</p>
+      <div class="grid"><label class="span2">Chiave API Google Books<input id="g-key" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="AIza…"></label></div>
+      <div class="actions" style="margin-top:14px"><button class="pri" id="gSave">Salva e prova</button></div>
+      <p id="gStatus" class="muted"></p>
+    </div>
+    <div class="card">
       <h3>Importa un elenco di ISBN</h3>
       <p class="muted" style="margin-top:0">Incolla un ISBN per riga (per esempio esportato da un'app di scansione). Verranno aggiunti nella posizione indicata nella pagina Scansiona e i dati verranno cercati online uno alla volta.</p>
       <textarea id="impIsbn" placeholder="9788804668237&#10;9788806219352"></textarea>

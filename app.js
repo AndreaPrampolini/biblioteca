@@ -112,11 +112,13 @@ const GEN = [[/mystery|detective/i, 'Giallo'], [/thriller|suspense/i, 'Thriller'
 const CATMAP = [[/juvenile|young adult/i, 'Ragazzi'], [/comics|graphic/i, 'Fumetti e graphic novel'], [/poetry|drama/i, 'Poesia e teatro'], [/cooking/i, 'Cucina'], [/travel/i, 'Viaggi'], [/art|photography|design/i, 'Arte e fotografia'], [/religion|spiritual/i, 'Religione e spiritualità'], [/reference|dictionar/i, 'Consultazione'], [/computers|technology|engineering|crafts|house|gardening/i, 'Manuali e tecnica'], [/fiction|romanzo|narrativa/i, 'Narrativa']];
 function mapCat(c) { if (!c) return ''; for (const [r, v] of CATMAP) if (r.test(c)) return v; return 'Saggistica'; }
 function mapGen(c) { if (!c) return ''; for (const [r, v] of GEN) if (r.test(c)) return v; return c.split('/')[0].trim(); }
-async function getJson(u) { const r = await fetch(u); if (!r.ok) throw new Error('http ' + r.status); return r.json(); }
+async function getJson(u) { const r = await fetch(u); if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e; } return r.json(); }
+/* Restituisce {d: dati | null, err: null | 'quota' | 'chiave' | 'rete'} */
 async function lookup(isbn) {
-  const out = {};
+  const out = {}; let err = null;
   try {
-    const j = await getJson('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn);
+    const key = cfg.gkey ? '&key=' + encodeURIComponent(cfg.gkey) : '';
+    const j = await getJson('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + '&maxResults=5' + key);
     const items = j.items || [];
     const it = items.find(i => (i.volumeInfo.industryIdentifiers || []).some(x => x.identifier.replace(/-/g, '') === isbn)) || items[0];
     if (it) {
@@ -126,15 +128,25 @@ async function lookup(isbn) {
       const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
       if (img) out.copertina = img.replace(/^http:/, 'https:').replace('&edge=curl', '');
     }
-  } catch {}
+  } catch (e) { err = e.status === 429 ? 'quota' : (e.status === 400 || e.status === 403) ? (cfg.gkey ? 'chiave' : 'quota') : e.status ? 'http' : 'rete'; }
+  const merge1 = o => { for (const k in o) if (!out[k] && o[k]) out[k] = String(o[k]); };
   if (!out.titolo || !out.editore || !out.autori || !out.pagine) {
     try {
       const j = await getJson(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
       const d = j['ISBN:' + isbn];
       if (d) {
-        const o = { titolo: d.title, sottotitolo: d.subtitle, autori: (d.authors || []).map(a => a.name).join('; '), editore: (d.publishers || [])[0]?.name, anno: ((d.publish_date || '').match(/\d{4}/) || [''])[0], pagine: d.number_of_pages || '', copertina: d.cover && (d.cover.medium || d.cover.large) };
-        for (const k in o) if (!out[k] && o[k]) out[k] = String(o[k]);
+        merge1({ titolo: d.title, sottotitolo: d.subtitle, autori: (d.authors || []).map(a => a.name).join('; '), editore: (d.publishers || [])[0]?.name, anno: ((d.publish_date || '').match(/\d{4}/) || [''])[0], pagine: d.number_of_pages || '', copertina: d.cover && (d.cover.medium || d.cover.large) });
         if (!out.genere && d.subjects && d.subjects[0]) { out.genere = mapGen(d.subjects[0].name); out.categoria = out.categoria || mapCat(d.subjects.map(s => s.name).join(' ')); }
+      }
+    } catch {}
+  }
+  if (!out.titolo) { // seconda ricerca su Open Library (indice di ricerca, a volte più completo)
+    try {
+      const j = await getJson(`https://openlibrary.org/search.json?q=isbn:${isbn}&fields=title,subtitle,author_name,publisher,first_publish_year,number_of_pages_median,language,subject,cover_i&limit=1`);
+      const d = (j.docs || [])[0];
+      if (d) {
+        merge1({ titolo: d.title, sottotitolo: d.subtitle, autori: (d.author_name || []).join('; '), editore: (d.publisher || [])[0], anno: d.first_publish_year || '', pagine: d.number_of_pages_median || '', lingua: LANG[(d.language || [])[0]] || '', copertina: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '' });
+        if (!out.genere && d.subject && d.subject[0]) { out.genere = mapGen(d.subject[0]); out.categoria = out.categoria || mapCat(d.subject.join(' ')); }
       }
     } catch {}
   }
@@ -143,8 +155,10 @@ async function lookup(isbn) {
     if (m) { out.titolo = m[1].trim(); out.serie = m[2].trim(); out.numero = m[3]; }
   }
   for (const k in out) { if (out[k] == null || out[k] === '') delete out[k]; else out[k] = String(out[k]).slice(0, 400); }
-  return out.titolo ? out : null;
+  return { d: out.titolo ? out : null, err: out.titolo ? null : err };
 }
+const ERRMSG = { quota: 'Google Books rifiuta le ricerche senza chiave: inserisci la tua chiave in Impostazioni › Ricerca dei libri.', chiave: 'La chiave Google Books non è valida o non è autorizzata per questo sito: controllala in Impostazioni.', rete: 'Nessuna connessione: riprova più tardi con "Cerca i dati mancanti".', http: 'Google Books non risponde: riprova più tardi.' };
+let warned = false;
 // coda di ricerche, una alla volta per non farsi bloccare dalle API
 const queue = []; let qBusy = false;
 function enqueue(id) { if (!queue.includes(id)) queue.push(id); runQueue(); }
@@ -152,9 +166,13 @@ async function runQueue() {
   if (qBusy) return; qBusy = true;
   while (queue.length) {
     const id = queue.shift(); const b = all.find(x => x.id === id && !x.del); if (!b || !b.isbn) continue;
-    const d = await lookup(b.isbn);
+    const { d, err } = await lookup(b.isbn);
     const cur = all.find(x => x.id === id && !x.del); if (!cur) continue;
-    if (d) { if (cur.titolo === 'ISBN ' + cur.isbn) cur.titolo = ''; for (const k in d) if (!cur[k]) cur[k] = d[k]; delete cur.todo; } else { cur.todo = 1; if (!cur.titolo || cur.titolo.startsWith('ISBN ')) cur.titolo = 'ISBN ' + cur.isbn; }
+    if (d) { if (cur.titolo === 'ISBN ' + cur.isbn) cur.titolo = ''; for (const k in d) if (!cur[k]) cur[k] = d[k]; delete cur.todo; delete cur.motivo; }
+    else {
+      cur.todo = 1; cur.motivo = err || 'nontrovato'; if (!cur.titolo || cur.titolo.startsWith('ISBN ')) cur.titolo = 'ISBN ' + cur.isbn;
+      if (err && ERRMSG[err] && !warned) { warned = true; toast(ERRMSG[err]); setTimeout(() => warned = false, 30000); }
+    }
     upsert(cur, true); renderAll(); renderSess();
     await new Promise(r => setTimeout(r, 350));
   }
@@ -273,7 +291,7 @@ function openBook(id) {
   const b = all.find(x => x.id === id && !x.del); if (!b) return;
   editing = b; fillForm(b);
   $('ftitle').textContent = b.titolo || 'Scheda'; $('btnDel').hidden = false; $('btnDel').textContent = 'Elimina libro'; $('btnSave').textContent = 'Salva modifiche';
-  $('stForm').textContent = b.todo ? 'Dati non trovati online: completa a mano.' : '';
+  $('stForm').textContent = b.todo ? (b.motivo && ERRMSG[b.motivo] ? ERRMSG[b.motivo] : 'Dati non trovati online: completa a mano.') : '';
   location.hash = 'scheda'; window.scrollTo(0, 0);
 }
 $('btnNew').onclick = () => newForm();
@@ -296,8 +314,8 @@ $('btnDel').addEventListener('click', () => {
 $('btnLookup').addEventListener('click', async () => {
   const s = isbnClean($('f-isbn').value); $('f-isbn').value = s;
   if (!isbnValid(s)) { $('stForm').textContent = 'ISBN non valido.'; return; }
-  $('stForm').textContent = 'Cerco…'; const d = await lookup(s);
-  if (!d) { $('stForm').textContent = 'Nessun dato trovato online per questo ISBN.'; return; }
+  $('stForm').textContent = 'Cerco…'; const { d, err } = await lookup(s);
+  if (!d) { $('stForm').textContent = err ? ERRMSG[err] : 'Nessun dato trovato online per questo ISBN: compila a mano.'; return; }
   let n = 0; for (const k in d) { const el = $('f-' + k); if (el && !el.value) { el.value = d[k]; n++; } }
   showPrev(); $('stForm').textContent = n ? `${n} campi compilati: controllali e salva.` : 'Tutti i campi erano già compilati.';
 });
@@ -420,7 +438,7 @@ function renderSess() {
     if (x.dupOf) { const d = all.find(b => b.id === x.dupOf) || { titolo: x.isbn }; return `<div class="it dup">${cover(d)}<div class="t">${esc(d.titolo)}<small>Già in catalogo${posOf(d) ? ' — ' + esc(posOf(d)) : ''}</small></div><button class="sm" data-copy="${i}">Altra copia</button></div>`; }
     const b = all.find(y => y.id === x.id);
     if (!b || b.del) return `<div class="it"><div class="cov"></div><div class="t muted">Rimosso<small>${esc(x.isbn)}</small></div><span></span></div>`;
-    const st = queue.includes(b.id) || (qBusy && b.titolo === 'ISBN ' + b.isbn && !b.todo) ? 'Cerco i dati…' : b.todo ? 'Dati non trovati: completa' : esc(b.autori || '');
+    const st = queue.includes(b.id) || (qBusy && b.titolo === 'ISBN ' + b.isbn && !b.todo) ? 'Cerco i dati…' : b.todo ? (b.motivo && b.motivo !== 'nontrovato' ? 'Ricerca non riuscita: vedi Impostazioni' : 'Non trovato online: completa a mano') : esc(b.autori || '');
     return `<div class="it">${cover(b)}<div class="t" data-id="${esc(b.id)}" style="cursor:pointer">${esc(b.titolo)}<small>${st}</small></div><button class="sm" data-undo="${esc(b.id)}">Annulla</button></div>`;
   }).join('');
 }
@@ -437,7 +455,7 @@ $('manGo').addEventListener('click', manual);
 $('manIsbn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); manual(); } });
 
 /* ================= impostazioni ================= */
-function showCfg() { $('c-owner').value = cfg.owner || ''; $('c-repo').value = cfg.repo || ''; $('c-branch').value = cfg.branch || ''; $('c-token').value = cfg.token || ''; }
+function showCfg() { $('g-key').value = cfg.gkey || ''; $('c-owner').value = cfg.owner || ''; $('c-repo').value = cfg.repo || ''; $('c-branch').value = cfg.branch || ''; $('c-token').value = cfg.token || ''; }
 async function testAndSync() {
   const st = $('cStatus'); st.className = 'muted'; st.textContent = 'Controllo il collegamento…';
   try {
@@ -451,13 +469,13 @@ async function testAndSync() {
   } catch (e) { st.className = 'err'; st.textContent = 'Collegamento non riuscito: ' + (e.message || e); setSync('err', 'Non collegato'); }
 }
 $('cSave').addEventListener('click', () => {
-  cfg = { owner: $('c-owner').value.trim(), repo: $('c-repo').value.trim(), branch: $('c-branch').value.trim(), token: $('c-token').value.trim() };
+  cfg = { owner: $('c-owner').value.trim(), repo: $('c-repo').value.trim(), branch: $('c-branch').value.trim(), token: $('c-token').value.trim(), gkey: cfg.gkey || '' };
   ls.set(K.cfg, cfg); $('qr').innerHTML = '';
   if (!gh.ok()) { $('cStatus').textContent = 'Compila utente, repository e token.'; return; }
   testAndSync();
 });
 $('cSync').addEventListener('click', () => gh.ok() ? sync() : toast('Prima collega il repository'));
-$('cForget').addEventListener('click', () => { cfg = {}; ls.set(K.cfg, cfg); showCfg(); $('qr').innerHTML = ''; setSync('', 'Solo su questo dispositivo'); $('cStatus').textContent = 'Questo dispositivo non è più collegato. I libri restano qui e nel repository.'; });
+$('cForget').addEventListener('click', () => { cfg = { gkey: cfg.gkey || '' }; ls.set(K.cfg, cfg); showCfg(); $('qr').innerHTML = ''; setSync('', 'Solo su questo dispositivo'); $('cStatus').textContent = 'Questo dispositivo non è più collegato. I libri restano qui e nel repository.'; });
 $('cQr').addEventListener('click', () => {
   if (!gh.ok()) { toast('Prima collega il repository'); return; }
   const link = location.origin + location.pathname + '#setup=' + toB64(JSON.stringify(cfg));
@@ -467,9 +485,17 @@ $('cQr').addEventListener('click', () => {
 function readSetupHash() {
   const m = location.hash.match(/^#setup=(.+)$/); if (!m) return false;
   history.replaceState(null, '', location.pathname + '#impostazioni');
-  try { const c = JSON.parse(fromB64(decodeURIComponent(m[1]))); if (c.owner && c.repo && c.token) { cfg = c; ls.set(K.cfg, cfg); return true; } } catch {}
+  try { const c = JSON.parse(fromB64(decodeURIComponent(m[1]))); if (c.owner && c.repo && c.token) { cfg = { ...c, gkey: c.gkey || cfg.gkey || '' }; ls.set(K.cfg, cfg); return true; } } catch {}
   return false;
 }
+
+$('gSave').addEventListener('click', async () => {
+  cfg.gkey = $('g-key').value.trim(); ls.set(K.cfg, cfg);
+  const st = $('gStatus'); st.className = 'muted'; st.textContent = 'Provo una ricerca…';
+  const { d, err } = await lookup('9788845292613');
+  if (d) { st.className = 'ok'; st.textContent = 'Ricerca funzionante: trovato «' + d.titolo + '». Ora puoi premere "Cerca i dati mancanti" qui sotto per completare i libri già scansionati.'; }
+  else { st.className = 'err'; st.textContent = err ? ERRMSG[err] : 'Il libro di prova non è stato trovato: riprova tra qualche minuto.'; }
+});
 
 /* ================= import / export ================= */
 $('impGo').addEventListener('click', () => {
@@ -494,7 +520,7 @@ $('impJson').addEventListener('change', async e => {
   try { const d = JSON.parse(await f.text()); const L = Array.isArray(d) ? d : d.libri; if (!Array.isArray(L)) throw 0; all = merge(all, L.filter(x => x && x.id)); dirty = true; persist(); renderAll(); scheduleSync(); $('bkSt').textContent = `Ripristinati ${L.length} record.`; }
   catch { $('bkSt').textContent = 'File non valido.'; }
 });
-$('fillAll').addEventListener('click', () => { const L = live().filter(b => b.isbn && (b.todo || !b.editore || !b.copertina)); L.forEach(b => { delete b.todo; enqueue(b.id); }); $('bkSt').textContent = L.length ? `Cerco i dati per ${L.length} libri…` : 'Nessun libro da completare.'; });
+$('fillAll').addEventListener('click', () => { const L = live().filter(b => b.isbn && (b.todo || !b.editore || !b.copertina)); L.forEach(b => enqueue(b.id)); $('bkSt').textContent = L.length ? `Cerco i dati per ${L.length} libri…` : 'Nessun libro da completare.'; });
 
 /* copertina che non si carica: si torna al dorso colorato */
 document.addEventListener('error', e => {

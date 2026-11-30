@@ -36,6 +36,18 @@ Il token dà accesso solo a quel repository e resta salvato solo nei tuoi dispos
 
 **Sull'iPhone**: sul PC premi **Mostra QR per l'altro dispositivo**, inquadralo con la Fotocamera dell'iPhone e apri il link in Safari: il collegamento si configura da solo. Poi in Safari tocca **Condividi › Aggiungi alla schermata Home** per avere l'app con la sua icona. Nascondi il QR quando hai finito: contiene il token.
 
+## 4b. Attiva la ricerca dei libri (chiave Google Books)
+
+Senza una chiave personale Google Books rifiuta quasi tutte le ricerche, e i libri restano con il solo ISBN.
+
+1. Vai su **console.cloud.google.com** e accedi con il tuo account Google (accetta i termini se richiesto).
+2. In alto clicca il selettore dei progetti › **Nuovo progetto** › nome `Biblioteca` › **Crea**, poi selezionalo.
+3. Menu ☰ › **API e servizi › Libreria** › cerca **Books API** › **Abilita**.
+4. **API e servizi › Credenziali › + Crea credenziali › Chiave API** e copia la chiave (inizia con `AIza`).
+5. Consigliato: **Modifica chiave API** › *Limitazioni delle applicazioni*: **Siti web**, aggiungi `https://TUO-UTENTE.github.io/*`; *Limitazioni delle API*: **Limita chiave** › **Books API** › **Salva**.
+6. Nell'app: **Impostazioni › Ricerca dei libri** › incolla la chiave › **Salva e prova**.
+7. Premi **Cerca i dati mancanti** (riquadro *Copie di sicurezza*) per completare i libri già scansionati.
+
 ## 5. Inventario di uno scaffale
 
 1. **Scansiona** › scrivi stanza, libreria e ripiano.
