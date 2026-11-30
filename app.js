@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CATS = ['Narrativa', 'Saggistica', 'Ragazzi', 'Fumetti e graphic novel', 'Poesia e teatro', 'Manuali e tecnica', 'Arte e fotografia', 'Cucina', 'Viaggi', 'Consultazione', 'Religione e spiritualità', 'Altro'];
 const FIELDS = ['isbn', 'titolo', 'sottotitolo', 'autori', 'editore', 'collana', 'serie', 'numero', 'categoria', 'genere', 'anno', 'lingua', 'pagine', 'copertina', 'stanza', 'mobile', 'ripiano', 'stato', 'prestito', 'note'];
-const PAL = ['#23305e', '#7a1f2b', '#2f5d50', '#a8741f', '#4b3a6b', '#1f5f7a', '#8a4b2a', '#3d3f4a', '#5c6b2e', '#9b2f55'];
+const PAL = ['#23305e', '#7a1f2b', '#2f5d50', '#8c5f17', '#4b3a6b', '#1f5f7a', '#8a4b2a', '#3d3f4a', '#5c6b2e', '#9b2f55'];
 const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 const colorOf = b => PAL[hash(b.genere || b.categoria || 'x') % PAL.length];
 const K = { books: 'bib.books', cfg: 'bib.cfg', dirty: 'bib.dirty', pos: 'bib.pos', view: 'bib.view' };
@@ -218,6 +218,12 @@ function spine(b) {
   const h = 96 + hash(b.id) % 36;
   return `<button class="spine" data-id="${esc(b.id)}" title="${esc(b.titolo + (b.autori ? ' — ' + b.autori : ''))}" style="width:${w}px;height:${h}px;background:${colorOf(b)}">${esc(b.titolo)}</button>`;
 }
+function bigSpine(b) { // dorso leggibile per la vista Scaffali: titolo + autore
+  const w = Math.max(42, Math.min(60, Math.round((+b.pagine || 250) / 11)));
+  const h = 196 + hash(b.id) % 34;
+  const au = firstAuthor(b); const sur = au ? au.split(/\s+/).pop() : '';
+  return `<button class="spine big" data-id="${esc(b.id)}" title="${esc(b.titolo + (b.autori ? ' — ' + b.autori : ''))}" style="width:${w}px;height:${h}px;background:${colorOf(b)}"><span class="st">${esc(b.titolo)}</span>${sur ? `<span class="sa">${esc(sur)}</span>` : ''}</button>`;
+}
 function filtered() {
   const q = $('q').value.trim().toLowerCase(), c = $('fcat').value, g = $('fgen').value, p = $('fpos').value, s = $('fst').value;
   return live().filter(b => (!c || b.categoria === c) && (!g || b.genere === g) && (!p || b.stanza === p)
@@ -256,11 +262,19 @@ function renderRooms() {
     if (!R.has(r)) R.set(r, new Map()); const M = R.get(r); if (!M.has(m)) M.set(m, new Map()); const P = M.get(m); if (!P.has(p)) P.set(p, []); P.get(p).push(b);
   }
   const cmp = (a, b) => String(a).localeCompare(String(b), 'it', { numeric: true });
+  const asList = shelfMode === 'elenco';
+  const shelf = (p, l) => asList
+    ? `<div class="shelflist"><div class="lbl2">Ripiano ${esc(p)} · ${l.length}</div>${l.map(b => `<div class="li" data-id="${esc(b.id)}" tabindex="0"><i style="background:${colorOf(b)}"></i><b>${esc(b.titolo)}</b><span>${esc(b.autori || '')}</span></div>`).join('')}</div>`
+    : `<div class="shelfwrap"><div class="shelf2">${l.map(bigSpine).join('')}</div><div class="lbl2">Ripiano ${esc(p)} · ${l.length}</div></div>`;
   $('rooms').innerHTML = [...R.keys()].sort(cmp).map(r => {
     const M = R.get(r); let n = 0; M.forEach(P => P.forEach(l => n += l.length));
-    return `<div class="room"><h2>${esc(r)} <span class="muted" style="font:500 15px 'Instrument Sans'">${n} libri</span></h2>` + [...M.keys()].sort(cmp).map(m => `<div class="unit">${esc(m)}</div>` + [...M.get(m).keys()].sort(cmp).map(p => { const l = M.get(m).get(p).sort((a, b) => cmp(surname(firstAuthor(a)) + a.titolo, surname(firstAuthor(b)) + b.titolo)); return `<div class="shelfwrap"><div class="shelf2">${l.map(spine).join('')}<span class="lbl">Ripiano ${esc(p)} · ${l.length}</span></div></div>`; }).join('')).join('') + `</div>`;
+    return `<div class="room"><h2>${esc(r)} <span class="muted" style="font:500 15px 'Instrument Sans'">${n} libri</span></h2>` + [...M.keys()].sort(cmp).map(m => `<div class="unit">${esc(m)}</div>` + [...M.get(m).keys()].sort(cmp).map(p => shelf(p, M.get(m).get(p).sort((a, b) => cmp(surname(firstAuthor(a)) + a.titolo, surname(firstAuthor(b)) + b.titolo)))).join('')).join('') + `</div>`;
   }).join('');
 }
+let shelfMode = ls.get('bib.shelfmode', 'dorsi');
+function setShelfMode(m) { shelfMode = m; ls.set('bib.shelfmode', m); document.querySelectorAll('#shelfSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); renderRooms(); }
+document.querySelectorAll('#shelfSeg button').forEach(x => x.addEventListener('click', () => setShelfMode(x.dataset.m)));
+setShelfMode(shelfMode);
 
 /* ================= navigazione ================= */
 const VIEWS = ['catalogo', 'scansiona', 'scheda', 'scaffali', 'impostazioni'];
@@ -272,7 +286,7 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 document.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (t && !t.classList.contains('ghost')) { e.preventDefault(); openBook(t.dataset.id); } });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('row')) openBook(e.target.dataset.id); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList && (e.target.classList.contains('row') || e.target.classList.contains('li'))) openBook(e.target.dataset.id); });
 ['q', 'fcat', 'fgen', 'fpos', 'fst', 'grp', 'srt'].forEach(id => $(id).addEventListener('input', renderList));
 { const p = ls.get(K.view, {}); if (p.grp) $('grp').value = p.grp; if (p.srt) $('srt').value = p.srt; }
 ['grp', 'srt'].forEach(id => $(id).addEventListener('change', () => ls.set(K.view, { grp: $('grp').value, srt: $('srt').value })));
