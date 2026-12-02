@@ -5,8 +5,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
 /* Versione dell'app: aumentare a ogni aggiornamento (1.0, 1.1, 1.2…) e aggiungere una riga in VERSIONI */
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const VERSIONI = [
+  ['1.1', '02/12/2026', 'Nella Scheda: ricerca per titolo e autore (Google Books, con Open Library come riserva) per ebook e libri senza codice a barre; pulsante «Ebook Kindle» che imposta la posizione Kindle › Ebook.'],
   ['1.0', '30/11/2026', 'Prima versione numerata e nuovo nome «Biblioteca Prampolini». Comprende: scansione dal vivo con ricerca ISBN, sincronizzazione con GitHub, catalogo a copertine ed elenco, scaffali con dorsi, copertine ed elenco, giudizio a stelle, tag, prestiti con data, prezzo, colori dei dorsi, filtri e ordinamenti, importazione dei libri Kindle.']
 ];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -166,6 +167,30 @@ async function lookup(isbn) {
   }
   for (const k in out) { if (out[k] == null || out[k] === '') delete out[k]; else out[k] = String(out[k]).slice(0, 400); }
   return { d: out.titolo ? out : null, err: out.titolo ? null : err, detail };
+}
+/* ricerca per titolo e autore: elenco di candidati da Google Books (riserva: Open Library) */
+function fromGoogle(it) {
+  const v = it.volumeInfo || {}; const ids = v.industryIdentifiers || [];
+  const isbn = (ids.find(x => x.type === 'ISBN_13') || ids.find(x => x.type === 'ISBN_10') || {}).identifier || '';
+  const cat = (v.categories || [])[0] || '';
+  const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
+  return { isbn: isbnClean(isbn), titolo: v.title || '', sottotitolo: v.subtitle || '', autori: (v.authors || []).join('; '), editore: v.publisher || '', anno: (v.publishedDate || '').slice(0, 4), pagine: v.pageCount ? String(v.pageCount) : '', lingua: LANG[v.language] || '', categoria: cat ? mapCat(cat) : '', genere: cat ? mapGen(cat) : '', copertina: img ? img.replace(/^http:/, 'https:').replace('&edge=curl', '') : '' };
+}
+async function searchBooks(q) {
+  let err = null, detail = '', out = [];
+  try {
+    const key = cfg.gkey ? '&key=' + encodeURIComponent(cfg.gkey) : '';
+    const j = await getJson('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(q) + '&maxResults=15&printType=books' + key);
+    out = (j.items || []).map(fromGoogle).filter(x => x.titolo);
+  } catch (e) { detail = e.detail || ''; err = e.status === 429 ? 'quota' : (e.status === 400 || e.status === 403) ? (cfg.gkey ? 'chiave' : 'quota') : e.status ? 'http' : 'rete'; }
+  if (!out.length) {
+    try {
+      const j = await getJson('https://openlibrary.org/search.json?q=' + encodeURIComponent(q) + '&limit=10&fields=title,subtitle,author_name,publisher,first_publish_year,number_of_pages_median,language,isbn,cover_i');
+      out = (j.docs || []).map(d => ({ isbn: isbnClean(((d.isbn || []).find(x => x.length === 13)) || ''), titolo: d.title || '', sottotitolo: d.subtitle || '', autori: (d.author_name || []).join('; '), editore: (d.publisher || [])[0] || '', anno: d.first_publish_year ? String(d.first_publish_year) : '', pagine: d.number_of_pages_median ? String(d.number_of_pages_median) : '', lingua: LANG[(d.language || [])[0]] || '', categoria: '', genere: '', copertina: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '' })).filter(x => x.titolo);
+      if (out.length) err = null;
+    } catch {}
+  }
+  return { out, err, detail };
 }
 const ERRMSG = { quota: 'Google Books rifiuta le ricerche senza chiave: inserisci la tua chiave in Impostazioni › Ricerca dei libri.', chiave: 'La chiave Google Books non è valida o non è autorizzata per questo sito: controllala in Impostazioni.', rete: 'Nessuna connessione: riprova più tardi con "Cerca i dati mancanti".', http: 'Google Books non risponde: riprova più tardi.' };
 let warned = false;
@@ -409,6 +434,26 @@ $('btnLookup').addEventListener('click', async () => {
   let n = 0; for (const k in d) { const el = $('f-' + k); if (el && !el.value) { el.value = d[k]; n++; } }
   showPrev(); $('stForm').textContent = n ? `${n} campi compilati: controllali e salva.` : 'Tutti i campi erano già compilati.';
 });
+
+let tsList = [];
+async function runTitleSearch() {
+  const q = $('tsQ').value.trim(); if (!q) { $('tsQ').focus(); return; }
+  $('tsRes').innerHTML = '<p class="muted">Cerco…</p>';
+  const { out, err, detail } = await searchBooks(q); tsList = out;
+  if (!out.length) { $('tsRes').innerHTML = `<p class="${err ? 'err' : 'muted'}">${esc(err ? ERRMSG[err] + (detail ? ' (' + detail + ')' : '') : 'Nessun risultato: prova con meno parole, per esempio solo titolo e cognome dell\'autore.')}</p>`; return; }
+  $('tsRes').innerHTML = out.map((r, i) => `<div class="tsr">${cover({ ...r, id: 'ts' + i }, 'cov')}<div class="t">${esc(r.titolo)}${r.sottotitolo ? ' – ' + esc(r.sottotitolo) : ''}<small>${esc(r.autori || 'Autore non indicato')}</small><small>${esc([r.editore, r.anno, r.pagine && r.pagine + ' pagine', r.isbn && 'ISBN ' + r.isbn].filter(Boolean).join(' · '))}</small></div><button type="button" class="sm" data-ts="${i}">Usa questo</button></div>`).join('');
+}
+$('tsGo').addEventListener('click', runTitleSearch);
+$('tsQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runTitleSearch(); } });
+$('tsRes').addEventListener('click', e => {
+  const i = e.target.dataset.ts; if (i == null) return; const r = tsList[+i]; if (!r) return;
+  for (const k of ['isbn', 'titolo', 'sottotitolo', 'autori', 'editore', 'anno', 'pagine', 'lingua', 'categoria', 'genere', 'copertina']) if (r[k]) $('f-' + k).value = r[k];
+  showPrev(); showColor(); $('tsRes').innerHTML = ''; $('tsQ').value = '';
+  const dup = r.isbn ? live().filter(b => b.isbn === r.isbn && b.id !== editing?.id) : [];
+  $('stForm').textContent = dup.length ? `Attenzione: questo ISBN è già in catalogo (${dup.map(b => posOf(b) || 'senza posizione').join('; ')}).` : 'Dati inseriti: controllali, completa posizione e altri campi, poi salva.';
+  $('f-titolo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+$('btnKindle').addEventListener('click', () => { $('f-stanza').value = 'Kindle'; $('f-mobile').value = 'Ebook'; $('f-ripiano').value = ''; toast('Posizione impostata: Kindle › Ebook'); });
 
 /* ================= posizione corrente ================= */
 const curPos = () => ({ stanza: $('p-stanza').value.trim(), mobile: $('p-mobile').value.trim(), ripiano: $('p-ripiano').value.trim() });

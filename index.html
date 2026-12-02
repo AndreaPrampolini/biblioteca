@@ -150,6 +150,9 @@ button.chip{min-height:30px;border:0;font-weight:500}
 @media(max-width:600px){.cgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px}.cb .ct{font-size:13px}.cb .ca{font-size:12px}.topgal>*,.topgal .bk{width:60px;height:88px}.spine.big{height:190px!important}.shelfgal{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .mobonly{display:none}
+.tsr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.tsr .t small{display:block}
+#tsRes{margin-top:8px}
 @media(max-width:600px){.mobonly{display:inline-flex}#v-catalogo:not(.showf) .fx,#v-scaffali:not(.showf) .fx{display:none}#v-catalogo .bar label.fx,#v-scaffali .bar label.fx{flex:0 0 100%;margin-bottom:-6px}}
 @media(max-width:600px){nav a{padding:11px 11px;font-size:15px}.bar select{flex:1 1 calc(50% - 5px)}.shelf{min-height:96px;margin-top:10px}.shelf .spine{height:auto!important;max-height:84px;min-height:60px}.stats{gap:4px 16px}.stats b{font-size:20px}}
 @media(prefers-reduced-motion:no-preference){.shelf .spine{transition:transform .15s}.shelf .spine:hover{transform:rotate(180deg) translateY(6px)}}
@@ -236,6 +239,12 @@ button.chip{min-height:30px;border:0;font-weight:500}
   <section class="view" id="v-scheda">
     <h2 id="ftitle" style="font-size:30px;margin-bottom:16px">Nuovo libro</h2>
     <div class="prev" id="pv"></div>
+    <div class="card" id="tsBox">
+      <h3>Cerca per titolo e autore</h3>
+      <p class="muted" style="margin:0 0 10px">Per ebook e libri senza codice a barre: scegli il risultato giusto e i dati bibliografici si compilano da soli. Posizione, giudizio, tag e note non vengono toccati.</p>
+      <div class="bar" style="margin:0"><input id="tsQ" type="search" placeholder="es. Il cane giallo Simenon" aria-label="Titolo e autore da cercare" style="flex:1 1 240px;width:auto"><button type="button" class="pri" id="tsGo">Cerca</button></div>
+      <div id="tsRes"></div>
+    </div>
     <form id="form" autocomplete="off">
       <fieldset><legend>Il libro</legend>
         <div class="grid">
@@ -256,7 +265,7 @@ button.chip{min-height:30px;border:0;font-weight:500}
           <label class="full">Copertina (indirizzo immagine)<input id="f-copertina" inputmode="url"></label>
         </div>
       </fieldset>
-      <fieldset><legend>Dove si trova</legend>
+      <fieldset><legend>Dove si trova <button type="button" class="sm" id="btnKindle" style="margin-left:10px;vertical-align:middle">Ebook Kindle</button></legend>
         <div class="grid">
           <label>Stanza<input id="f-stanza" list="dl-stanze"></label>
           <label>Libreria / mobile<input id="f-mobile" list="dl-mobili"></label>
